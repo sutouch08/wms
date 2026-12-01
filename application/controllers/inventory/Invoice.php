@@ -304,7 +304,7 @@ class Invoice extends PS_Controller
 
     $this->excel->setActiveSheetIndex(0);
     setToken($token);
-    $fileName = "WT-Shopee-import-template.xlsx";
+    $fileName = "{$code}-import-template.xlsx";
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment;filename="'.$fileName.'"');
     header('Cache-Control: max-age=0');
