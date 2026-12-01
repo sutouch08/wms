@@ -1,20 +1,36 @@
 <?php $this->load->view('include/header'); ?>
 <?php $this->load->view('masters/product_items/style'); ?>
 <div class="row">
-	<div class="col-lg-6 col-md-6 col-sm-6 hidden-xs padding-5">
+	<div class="col-lg-6 col-md-6 col-sm-6 col-xs-12 padding-5 padding-top-5">
 		<h3 class="title"><?php echo $this->title; ?></h3>
-	</div>
-	<div class="col-xs-12 visible-xs">
-		<h3 class="title-xs"><?php echo $this->title; ?></h3>
-	</div>
-	<div class="col-lg-6 col-md-6 col-sm-6 col-xs-12 padding-5">
-		<p class="pull-right top-p">
-			<?php if ($this->pm->can_add) : ?>
-				<button type="button" class="btn btn-sm btn-success top-btn" onclick="addNew()"><i class="fa fa-plus"></i> เพิ่มใหม่</button>
-				<button type="button" class="btn btn-sm btn-primary top-btn" onclick="getUploadFile()"><i class="fa fa-file-excel"></i> เพิ่มใหม่ (Upload)</button>
-			<?php endif; ?>
-			<button type="button" class="btn btn-sm btn-purple top-btn" onclick="getTemplate()"><i class="fa fa-download"></i>template file</button>
-		</p>
+	</div>	
+	<div class="col-lg-6 col-md-6 col-sm-6 col-xs-12 padding-5 text-right">
+		<?php if ($this->pm->can_add) : ?>
+			<button type="button" class="btn btn-white btn-success top-btn" onclick="addNew()"><i class="fa fa-plus"></i> เพิ่มใหม่</button>				
+		<?php endif; ?>			
+		<div class="btn-group">
+			<button data-toggle="dropdown" class="btn btn-primary btn-white dropdown-toggle margin-top-5" aria-expanded="false">
+				<i class="ace-icon fa fa-flash icon-on-left"></i>
+				Import Products
+				<i class="ace-icon fa fa-angle-down icon-on-right"></i>
+			</button>
+			<ul class="dropdown-menu dropdown-menu-right">
+				<?php if($this->pm->can_add) : ?>
+				<li class="primary">
+					<a href="javascript:getUploadFile()"><i class="fa fa-cloud-upload"></i> Import Items (Excel)</a>
+				</li>
+				<li class="primary">
+					<a href="javascript:getMappingFile()"><i class="fa fa-cloud-upload"></i> Import Fulfillment Mapping (Excel)</a>
+				</li>
+				<?php endif; ?>
+				<li class="purple">
+					<a href="javascript:getTemplate()"><i class="fa fa-cloud-download"></i> Import Items Template</a>
+				</li>
+				<li class="purple">
+					<a href="javascript:getMappingTemplate()"><i class="fa fa-cloud-download"></i> Import Fulfillment Mapping Template</a>
+				</li>
+			</ul>
+		</div>
 	</div>
 </div><!-- End Row -->
 <hr class="" />

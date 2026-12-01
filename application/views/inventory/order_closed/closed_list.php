@@ -148,10 +148,10 @@
 
 <div class="row">
   <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 padding-5 table-responsive">
-    <table class="table table-striped table-narrow border-1 dataTable" style="min-width:1370px;">
+    <table class="table table-striped table-narrow border-1" style="min-width:1370px;">
       <thead>
-        <tr class="font-size-11">
-					<th class="fix-width-80 text-center"></th>
+        <tr>
+					<th class="fix-width-100 text-center"></th>
           <th class="fix-width-40 text-center">#</th>
           <th class="fix-width-100 text-center">วันที่</th>
 					<th class="fix-width-100 text-center">วันที่จัดส่ง</th>
@@ -167,13 +167,13 @@
       </thead>
       <tbody>
 <?php if(!empty($orders))  : ?>
-<?php $no = $this->uri->segment(4) + 1; ?>
+<?php $no = $this->uri->segment($this->segment) + 1; ?>
 <?php   foreach($orders as $rs)  : ?>
-
-        <tr class="font-size-11">
+        <tr>
 					<td class="middle">
 						<button type="button" class="btn btn-minier btn-info" title="รายละเอียด" onclick="viewDetail('<?php echo $rs->code; ?>')"><i class="fa fa-eye"></i></button>
             <button type="button" class="btn btn-minier btn-success" title="Send To SAP" onclick="do_export('<?php echo $rs->code; ?>')"><i class="fa fa-send"></i></button>
+            <button type="button" class="btn btn-minier btn-purple" title="export Shopee Fulfilment Template" onclick="exportShopeeTemplate('<?php echo $rs->code; ?>')"><i class="fa fa-cube"></i></button>
           </td>
           <td class="middle text-center"><?php echo $no; ?></td>
           <td class="middle text-center"><?php echo thai_date($rs->date_add); ?></td>
@@ -186,7 +186,6 @@
           <td class="middle text-right"><?php echo ($rs->doc_total <= 0 ? number($this->invoice_model->get_billed_amount($rs->code), 2) : number($rs->doc_total,2)); ?></td>
           <td class="middle text-center"><?php echo role_name($rs->role); ?></td>
           <td class="middle text-center"><?php echo $rs->user; ?></td>
-
         </tr>
 <?php  $no++; ?>
 <?php endforeach; ?>
@@ -199,6 +198,11 @@
     </table>
   </div>
 </div>
+
+<form id="shopeeForm" method="post" action="<?php echo base_url(); ?>inventory/invoice/export_shopee_template">
+  <input type="hidden" name="code" id="code" />
+  <input type="hidden" name="token" id="token" />
+</form>
 
 <script>
 	$('#user').select2();

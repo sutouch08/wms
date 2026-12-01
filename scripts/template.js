@@ -477,6 +477,12 @@ $('.search').keyup(function(e){
   }
 });
 
+$('.search-box').keyup(function(e){
+  if(e.keyCode == 13){
+    getSearch();
+  }
+});
+
 function genUid(length = 8) {
   if (length < 6 || length > 32) {
     throw new Error("UID length must be between 6 and 32 characters");

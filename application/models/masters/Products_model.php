@@ -1150,5 +1150,34 @@ class Products_model extends CI_Model
     return NULL;
   }
 
+  //----- Mapping fulfillment SKU
+  public function get_mapping_item($code, $whs)
+  {
+    $rs = $this->db->where('code', $code)->where('whs', $whs)->get('product_fulfillment_sku');
+    return $rs->num_rows() === 1 ? $rs->row() : NULL;  
+  }
+  
+  public function add_mapping($arr)
+  {
+    return ! empty($arr) ? $this->db->insert('product_fulfillment_sku', $arr) : FALSE;
+  }
+
+  public function is_mapping_exists($code, $whs)
+  {
+    $id = $this->get_mapping_id($code, $whs);
+    return !empty($id);
+  }
+
+  public function get_mapping_id($code, $whs)
+  {
+    $rs = $this->db->select('id')->where('code', $code)->where('whs', $whs)->get('product_fulfillment_sku');
+    return $rs->num_rows() === 1 ? $rs->row()->id : NULL;    
+  }
+
+  public function update_mapping($id, $arr)
+  {
+    return $this->db->where('id', $id)->update('product_fulfillment_sku', $arr);
+  }
+
 }
-?>
+

@@ -7,7 +7,8 @@ class Invoice extends PS_Controller
 	public $menu_group_code = 'IC';
   public $menu_sub_group_code = 'PICKPACK';
 	public $title = 'รายการเปิดบิลแล้ว';
-  public $filter;
+  public $segment = 4;
+  
   public function __construct()
   {
     parent::__construct();
@@ -47,28 +48,14 @@ class Invoice extends PS_Controller
       'sap_status' => get_filter('sap_status', 'ic_sap_status', 'all'),
       'range' => get_filter('range', 'ic_range', '')
     );
-
-		//--- แสดงผลกี่รายการต่อหน้า
-		$perpage = get_rows();
-		//--- หาก user กำหนดการแสดงผลมามากเกินไป จำกัดไว้แค่ 300
-		if($perpage > 300)
-		{
-			$perpage = 20;
-		}
-
-		$segment  = 4; //-- url segment
-		$rows     = $this->delivery_order_model->count_rows($filter, 8);
-		//--- ส่งตัวแปรเข้าไป 4 ตัว base_url ,  total_row , perpage = 20, segment = 3
-		$init	    = pagination_config($this->home.'/index/', $rows, $perpage, $segment);
-		$orders   = $this->delivery_order_model->get_list($filter, $perpage, $this->uri->segment($segment), 8);
-
-    $filter['orders'] = $orders;
-
+		
+		$perpage = get_rows();		
+		$rows = $this->delivery_order_model->count_rows($filter, 8);		
+		$filter['orders'] = $this->delivery_order_model->get_list($filter, $perpage, $this->uri->segment($this->segment), 8);
+		$init = pagination_config($this->home.'/index/', $rows, $perpage, $this->segment);
 		$this->pagination->initialize($init);
     $this->load->view('inventory/order_closed/closed_list', $filter);
   }
-
-
 
   public function view_detail($code)
   {
@@ -77,11 +64,9 @@ class Invoice extends PS_Controller
     $this->load->helper('discount');
 
     $approve_view = isset($_GET['approve_view']) ? TRUE : NULL;
-
     $order = $this->orders_model->get($code);
-
     $order->customer_name = empty($order->customer_name) ? $this->customers_model->get_name($order->customer_code) : $order->customer_name;
-    $order->zone_name = empty($rs->zone_code) ? NULL : $this->zone_model->get_name($order->zone_code);
+    $order->zone_name = empty($order->zone_code) ? NULL : $this->zone_model->get_name($order->zone_code);
     $order->is_received = $order->role == 'N' ? $this->invoice_model->is_received($order->code) : NULL;
     $order->warehouse_name = warehouse_name($order->warehouse_code);
     $order->channels_name = channels_name($order->channels_code);
@@ -203,6 +188,143 @@ class Invoice extends PS_Controller
   }
 
 
+  public function export_shopee_template()
+  {    
+    $code = $this->input->post('code');
+    $token = $this->input->post('token');
+    $whs = "shopee"; //-- Shopee fulfillment code
+
+    if(! empty($code))
+    {
+      $this->load->model('inventory/qc_model');
+      $this->load->model('masters/products_model');
+      $packedItems = $this->qc_model->get_packed_items($code);
+
+      $cols = [];
+      $limit = 1004;
+      
+      for($i = 5; $i <= $limit; $i++)
+      {
+        $cols[] = $this->excelColumn($i);
+      }
+
+      $this->load->library('excel');                  
+      $sheet = $this->excel->getActiveSheet();
+      $sheet->setTitle('Packed Quantity');
+      $sheet->getColumnDimension('A')->setWidth(30);
+      $sheet->getColumnDimension('B')->setWidth(30);
+      $sheet->getColumnDimension('C')->setWidth(30);
+      $sheet->getColumnDimension('D')->setWidth(10);
+      
+      $sheet->setCellValue('A1', 'Please note: You can have up to 1000 cartons in 1 Inbound Request. Please also confirm with Ops if you can have multiple SKUs in 1 carton.');
+      $sheet->setCellValue('A2', 'Product Name'); // leave an empty row after the note
+      $sheet->setCellValue('B2', 'Variations');
+      $sheet->setCellValue('C2', 'Warehouse SKU ID');
+      $sheet->setCellValue('D2', 'Qty');
+
+      $row = 2;
+      $no = 1;
+     
+      foreach($cols as $col)
+      {        
+        $sheet->setCellValue($col.$row, 'Carton #'.$no);
+        $no++;
+      }
+
+      $row++;
+
+      if( ! empty($packedItems))
+      {        
+        foreach($packedItems as $item)
+        {
+          $pd = $this->products_model->get_mapping_item($item->product_code, $whs);
+
+          if( ! empty($pd))
+          {
+            $sheet->setCellValue("A{$row}", $pd->sku_name);
+            $sheet->setCellValue("B{$row}", $pd->variations_name);
+            $sheet->setCellValue("C{$row}", $pd->sku_id);
+            $sheet->setCellValue("D{$row}", $item->qty);
+
+            $boxes = $this->qc_model->get_boxes_by_product($item->order_code, $item->product_code);
+
+            if( ! empty($boxes))
+            {
+              $colIndex = 0; // start from column E
+
+              foreach($boxes as $box)
+              {
+                $sheet->setCellValue($cols[$colIndex].$row, $box->qty);
+                $colIndex++;
+              }
+            }
+
+            $row++;
+          }
+        }
+      }
+
+      $worksheet = new PHPExcel_Worksheet($this->excel, 'Dimension & Weight');
+      $this->excel->addSheet($worksheet, 1);
+      $this->excel->setActiveSheetIndex(1);
+      $sheet = $this->excel->getActiveSheet();            
+      $sheet->setCellValue('A1', 'Please note: You can have up to 1000 cartons in 1 Inbound Request.');
+      $cols = [];
+      $row = 2;
+
+      for($i = 2; $i <= $limit; $i++)
+      {
+        $col = $this->excelColumn($i);
+        $cols[] = $col;
+        $sheet->setCellValue($col.$row, 'Carton #'.($i-1));
+      }
+
+      $row++;
+      $sheet->setCellValue('A3', 'Length');
+      $sheet->setCellValue('A4', 'Width');
+      $sheet->setCellValue('A5', 'Height');
+      $sheet->setCellValue('A6', 'Weight');
+
+      $boxes = $this->qc_model->get_boxes_attributes($code);
+
+      if( ! empty($boxes))
+      {
+        $boxIndex = 2;
+
+        foreach($boxes as $box)
+        {
+          $sheet->setCellValue($cols[$boxIndex-2].'3', $box->length);
+          $sheet->setCellValue($cols[$boxIndex-2].'4', $box->width);
+          $sheet->setCellValue($cols[$boxIndex-2].'5', $box->height);
+          $sheet->setCellValue($cols[$boxIndex-2].'6', $box->weight);
+          $boxIndex++;
+        }
+      }
+    }
+
+    $this->excel->setActiveSheetIndex(0);
+    setToken($token);
+    $fileName = "WT-Shopee-import-template.xlsx";
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment;filename="'.$fileName.'"');
+    header('Cache-Control: max-age=0');
+    $writer = PHPExcel_IOFactory::createWriter($this->excel, 'Excel2007');
+    $writer->save('php://output');        
+  }
+
+  public function excelColumn($num)
+  {
+    $col = '';
+
+    while ($num > 0)
+    {
+      $num--;
+      $col = chr(65 + ($num % 26)) . $col;
+      $num = intval($num / 26);
+    }
+
+    return $col;
+  }
 
   public function clear_filter()
   {
@@ -228,7 +350,4 @@ class Invoice extends PS_Controller
     );
     clear_filter($filter);
   }
-
-
-} //--- end class
-?>
+}

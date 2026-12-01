@@ -702,6 +702,45 @@ class Qc_model extends CI_Model
     return NULL;
   }
 
-} //--- end class
+  public function get_packed_items($code)
+  {
+    $rs = $this->db
+    ->select('order_code, product_code')
+    ->select_sum('qty')
+    ->where('order_code', $code)
+    ->group_by('product_code')
+    ->get('qc');
 
- ?>
+    return $rs->num_rows() > 0 ? $rs->result() : NULL;
+  }
+
+  public function get_boxes_by_product($order_code, $product_code)
+  {
+    $rs = $this->db
+    ->select('box_id')
+    ->select_sum('qty')
+    ->where('order_code', $order_code)
+    ->where('product_code', $product_code)
+    ->group_by('box_id')
+    ->order_by('box_id', 'ASC')
+    ->get('qc');
+
+    return $rs->num_rows() > 0 ? $rs->result() : NULL;
+  }
+
+  public function get_boxes_attributes($order_code)
+  {
+    $rs = $this->db
+    ->distinct()
+    ->select('b.id, b.weight, p.length, p.width, p.height')
+    ->from('qc AS q')
+    ->join('qc_box AS b', 'q.box_id = b.id')
+    ->join('package AS p', 'b.package_id = p.id')
+    ->where('q.order_code', $order_code)
+    ->order_by('b.id', 'ASC')
+    ->get();
+
+    return $rs->num_rows() > 0 ? $rs->result() : NULL;
+  }
+
+}

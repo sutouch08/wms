@@ -14,6 +14,7 @@ $("#toDate").datepicker({
   }
 });
 
+
 $("#shipFromDate").datepicker({
   dateFormat:'dd-mm-yy',
   onClose:function(sd){
@@ -30,22 +31,14 @@ $("#shipToDate").datepicker({
 });
 
 
-
-$(".search-box").keyup(function(e){
-  if(e.keyCode == 13){
-    getSearch();
-  }
-});
-
-
-function getSearch(){
-  $("#searchForm").submit();
+function exportShopeeTemplate(code) {
+  let url = `${HOME}export_shopee_template`;
+  let token = genUid();
+  let fm = $('#shopeeForm');
+  fm.attr('action', url);
+  $('#code').val(code);
+  $('#token').val(token);
+  get_download(token);
+  fm.submit();
 }
 
-
-
-function clearFilter(){
-  $.get(HOME + 'clear_filter', function(){
-    goBack();
-  });
-}

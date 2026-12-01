@@ -87,7 +87,7 @@ class Items extends PS_Controller
     if (!empty($products))
     {
       $mainGroup = [];
-      $group = []; 
+      $group = [];
       $subGroup = [];
       $category = [];
       $kind = [];
@@ -97,42 +97,42 @@ class Items extends PS_Controller
 
       foreach ($products as $rs)
       {
-        if( ! empty($rs->main_group_code) && empty($mainGroup[$rs->main_group_code]))
+        if (! empty($rs->main_group_code) && empty($mainGroup[$rs->main_group_code]))
         {
           $mainGroup[$rs->main_group_code] = $this->product_main_group_model->get_name($rs->main_group_code);
         }
 
-        if( ! empty($rs->group_code) && empty($group[$rs->group_code]))
+        if (! empty($rs->group_code) && empty($group[$rs->group_code]))
         {
           $group[$rs->group_code] = $this->product_group_model->get_name($rs->group_code);
         }
 
-        if( ! empty($rs->sub_group_code) && empty($subGroup[$rs->sub_group_code]))
+        if (! empty($rs->sub_group_code) && empty($subGroup[$rs->sub_group_code]))
         {
           $subGroup[$rs->sub_group_code] = $this->product_sub_group_model->get_name($rs->sub_group_code);
         }
 
-        if( ! empty($rs->category_code) && empty($category[$rs->category_code]))
+        if (! empty($rs->category_code) && empty($category[$rs->category_code]))
         {
           $category[$rs->category_code] = $this->product_category_model->get_name($rs->category_code);
         }
 
-        if( ! empty($rs->kind_code) && empty($kind[$rs->kind_code]))
+        if (! empty($rs->kind_code) && empty($kind[$rs->kind_code]))
         {
           $kind[$rs->kind_code] = $this->product_kind_model->get_name($rs->kind_code);
         }
 
-        if( ! empty($rs->type_code) && empty($type[$rs->type_code]))
+        if (! empty($rs->type_code) && empty($type[$rs->type_code]))
         {
           $type[$rs->type_code] = $this->product_type_model->get_name($rs->type_code);
         }
 
-        if( ! empty($rs->brand_code) && empty($brand[$rs->brand_code]))
+        if (! empty($rs->brand_code) && empty($brand[$rs->brand_code]))
         {
           $brand[$rs->brand_code] = $this->product_brand_model->get_name($rs->brand_code);
         }
 
-        if( ! empty($rs->collection_code) && empty($collection[$rs->collection_code]))
+        if (! empty($rs->collection_code) && empty($collection[$rs->collection_code]))
         {
           $collection[$rs->collection_code] = $this->product_collection_model->get_name($rs->collection_code);
         }
@@ -437,6 +437,110 @@ class Items extends PS_Controller
     echo $sc === TRUE ? 'success' : $this->error;
   }
 
+  public function import_mapping_items()
+  {
+    $sc = TRUE;
+    $file = isset($_FILES['mappingFile']) ? $_FILES['mappingFile'] : FALSE;
+    $path = $this->config->item('upload_path') . 'items/';
+    $file  = 'mappingFile';
+    $config = array(   // initial config for upload class
+      "allowed_types" => "xlsx",
+      "upload_path" => $path,
+      "file_name"  => "import_mapping_items",
+      "max_size" => 5120,
+      "overwrite" => TRUE
+    );
+
+    $this->load->library("upload", $config);
+
+    if (! $this->upload->do_upload($file))
+    {
+      echo $this->upload->display_errors();
+      exit;
+    }
+
+    $this->load->library('excel');
+    $info = $this->upload->data();
+    $excel = PHPExcel_IOFactory::load($info['full_path']);
+    $collection  = $excel->getActiveSheet()->toArray('', TRUE, TRUE, TRUE);
+
+    $i = 1;
+    $whs = 'shopee';
+    $count = count($collection ?? []);
+    $limit = intval(getConfig('IMPORT_ROWS_LIMIT') ?? 1000) + 1;
+
+    if ($count > $limit)
+    {
+      echo "จำนวนนำเข้าสูงสุดได้ไม่เกิน {$limit} บรรทัด";
+      exit;
+    }
+
+    if($count === 0)
+    {
+      echo "No data to import";
+      exit;
+    }
+
+    foreach ($collection as $rs)
+    {
+      if ($i === 1)
+      {
+        $i++;
+        continue; // skip header row
+      }
+
+      if (empty(trim($rs['A'] ?? '')))
+      {
+        echo "Empty Warrix SKU at row {$i}";
+        exit;
+      }
+
+      if (empty(trim($rs['B'] ?? '')))
+      {
+        echo "Empty Warehouse SKU ID at row {$i}";
+        exit;
+      }
+
+      if (empty(trim($rs['C'] ?? '')))
+      {
+        echo "Empty Product Name at row {$i}";
+        exit;
+      }
+
+      if (empty(trim($rs['D'] ?? '')))
+      {
+        echo "Empty Variations at row {$i}";
+        exit;
+      }
+
+      $code = trim($rs['A'] ?? '');
+
+      $arr = array(
+        'code' => $code,
+        'whs' => $whs,
+        'sku_id' => trim($rs['B'] ?? ''),
+        'sku_name' => trim($rs['C'] ?? ''),
+        'variations_name' => trim($rs['D'] ?? '')
+      );
+
+      $id = $this->products_model->get_mapping_id($code, $whs);
+
+      if ($id)
+      {
+        $arr['update_user'] = $this->_user->uname;
+        $this->products_model->update_mapping($id, $arr);
+      }
+      else
+      {
+        $arr['create_user'] = $this->_user->uname;
+        $this->products_model->add_mapping($arr);
+      }
+
+      $i++;
+    }
+    
+    echo 'success';
+  }
 
 
   public function add_new()
@@ -737,100 +841,6 @@ class Items extends PS_Controller
   }
 
 
-  public function send_to_wms()
-  {
-    $sc = TRUE;
-    $code = trim($this->input->post('code'));
-
-    if ($this->wmsApi)
-    {
-      if (! empty($code))
-      {
-        $item = $this->products_model->get($code);
-
-        if (! empty($item))
-        {
-          if (! $this->wms_product_api->export_item($item->code, $item))
-          {
-            $sc = FALSE;
-            $this->error = "Error: " . $this->wms_product_api->error;
-          }
-        }
-        else
-        {
-          $sc = FALSE;
-          $this->error = "Item not found";
-        }
-      }
-      else
-      {
-        $sc = FALSE;
-        $this->error = "Missing required parameter : code";
-      }
-    }
-
-
-    echo $sc === TRUE ? 'success' : $this->error;
-  }
-
-
-  public function send_to_soko()
-  {
-    $sc = TRUE;
-
-    $code = trim($this->input->post('code'));
-
-    if ($this->sokoApi)
-    {
-      if (! empty($code))
-      {
-        $item = $this->products_model->get($code);
-
-        if (! empty($item))
-        {
-          if (! empty($item->barcode))
-          {
-            if (empty($item->soko_code))
-            {
-              if (! $this->soko_product_api->create_item($item->code, $item))
-              {
-                $sc = FALSE;
-                $this->error = "Error: " . $this->soko_product_api->error;
-              }
-            }
-            else
-            {
-              if (! $this->soko_product_api->update_item($item->code, $item))
-              {
-                $sc = FALSE;
-                $this->error = "Error : " . $this->soko_product_api->error;
-              }
-            }
-          }
-          else
-          {
-            $sc = FALSE;
-            $this->error = "Barcode not found !";
-          }
-        }
-        else
-        {
-          $sc = FALSE;
-          $this->error = "Item not found";
-        }
-      }
-      else
-      {
-        $sc = FALSE;
-        $this->error = "Missing required parameter : code";
-      }
-    }
-
-
-    echo $sc === TRUE ? 'success' : $this->error;
-  }
-
-
   public function do_export($code, $method = 'A')
   {
     $sc = TRUE;
@@ -929,50 +939,35 @@ class Items extends PS_Controller
   }
 
 
-  public function download_template($token)
+  public function download_mapping_template()
   {
-    //--- load excel library
-    $this->load->library('excel');
+    $this->load->helper('download');
+    $file = 'templates/Import-mapping-items-template.xlsx';
 
-    $this->excel->setActiveSheetIndex(0);
-    $this->excel->getActiveSheet()->setTitle('Items Master Template');
-
-    //--- set report title header
-    $this->excel->getActiveSheet()->setCellValue('A1', 'Code');
-    $this->excel->getActiveSheet()->setCellValue('B1', 'Name');
-    $this->excel->getActiveSheet()->setCellValue('C1', 'Barcode');
-    $this->excel->getActiveSheet()->setCellValue('D1', 'Model');
-    $this->excel->getActiveSheet()->setCellValue('E1', 'Color');
-    $this->excel->getActiveSheet()->setCellValue('F1', 'Size');
-    $this->excel->getActiveSheet()->setCellValue('G1', 'Group');
-    $this->excel->getActiveSheet()->setCellValue('H1', 'MainGroup');
-    $this->excel->getActiveSheet()->setCellValue('I1', 'SubGroup');
-    $this->excel->getActiveSheet()->setCellValue('J1', 'Category');
-    $this->excel->getActiveSheet()->setCellValue('K1', 'Kind');
-    $this->excel->getActiveSheet()->setCellValue('L1', 'Type');
-    $this->excel->getActiveSheet()->setCellValue('M1', 'Brand');
-    $this->excel->getActiveSheet()->setCellValue('N1', 'Collection');
-    $this->excel->getActiveSheet()->setCellValue('O1', 'Year');
-    $this->excel->getActiveSheet()->setCellValue('P1', 'Cost');
-    $this->excel->getActiveSheet()->setCellValue('Q1', 'Price');
-    $this->excel->getActiveSheet()->setCellValue('R1', 'Unit');
-    $this->excel->getActiveSheet()->setCellValue('S1', 'CountStock');
-    $this->excel->getActiveSheet()->setCellValue('T1', 'IsAPI');
-    $this->excel->getActiveSheet()->setCellValue('U1', 'OldModel');
-    $this->excel->getActiveSheet()->setCellValue('V1', 'OldCode');
-    $this->excel->getActiveSheet()->setCellValue('W1', 'ApiRate');
-    $this->excel->getActiveSheet()->setCellValue('X1', 'Active');
-    $this->excel->getActiveSheet()->setCellValue('Y1', 'ManageBatch');
-    $this->excel->getActiveSheet()->setCellValue('Z1', 'ItemGroup');
+    if (file_exists($file))
+    {
+      force_download($file, NULL);
+    }
+    else
+    {
+      $this->page_error();
+    }
+  }
 
 
-    setToken($token);
+  public function download_template()
+  {
+    $this->load->helper('download');
+    $file = 'templates/Import-items-template.xlsx';
 
-    $file_name = "Items_master_template.xlsx";
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); /// form excel 2007 XLSX
-    header('Content-Disposition: attachment;filename="' . $file_name . '"');
-    $writer = PHPExcel_IOFactory::createWriter($this->excel, 'Excel2007');
-    $writer->save('php://output');
+    if (file_exists($file))
+    {
+      force_download($file, NULL);
+    }
+    else
+    {
+      $this->page_error();
+    }
   }
 
   public function clear_filter()
