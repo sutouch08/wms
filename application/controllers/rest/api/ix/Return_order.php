@@ -430,7 +430,7 @@ class Return_order extends REST_Controller
         $logs = array(
           'trans_id' => genUid(),
           'api_path' => $this->api_path,
-          'type' =>'RETRUN',
+          'type' =>'RETURN',
           'code' => $data->order_number,
           'action' => 'create',
           'status' => 'success',
