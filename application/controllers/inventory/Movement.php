@@ -6,9 +6,7 @@ class Movement extends PS_Controller
   public $menu_code = 'ICCKMV';
 	public $menu_group_code = 'IC';
   public $menu_sub_group_code = 'CHECK';
-	public $title = 'ตรวจสอบ Movement';
-  public $filter;
-  public $error;
+	public $title = 'ตรวจสอบ Movement';  
   public $segment = 4;
 
   public function __construct()
@@ -29,23 +27,23 @@ class Movement extends PS_Controller
       'product_code' => get_filter('product_code', 'mv_product_code', ''),
       'from_date' => get_filter('from_date', 'mv_from_date', ''),
       'to_date' => get_filter('to_date', 'mv_to_date', ''),
-      'range' => get_filter('range', 'mv_range', 'all')
+      'range' => get_filter('range', 'mv_range', 'all'),
+      'form' => get_filter('form', 'mv_form', 0)
     );
 
     if ($this->input->post('search'))
     {
-      redirect($this->home . '/index/0');
+      redirect($this->home);
+      exit;
     }
-    else
-    {
-      $filter['id'] = $filter['range'] == 'all' ? NULL : $this->movement_model->get_max_id($filter['range']);
-      $perpage = get_rows();
-      $rows = $this->movement_model->count_rows($filter);
-      $init = pagination_config($this->home . '/index/', $rows, $perpage, $this->segment);
-      $this->pagination->initialize($init);
-      $filter['data'] = $this->movement_model->get_list($filter, $perpage, $this->uri->segment($this->segment));
-      $this->load->view('inventory/movement/movement_list', $filter);
-    }    
+
+    $filter['id'] = $filter['range'] == 'all' ? NULL : $this->movement_model->get_max_id($filter['range']);
+    $perpage = get_rows();
+    $rows = $this->movement_model->count_rows($filter);
+    $filter['data'] = $this->movement_model->get_list($filter, $perpage, $this->uri->segment($this->segment));
+    $init = pagination_config($this->home . '/index/', $rows, $perpage, $this->segment);
+    $this->pagination->initialize($init);
+    $this->load->view('inventory/movement/movement_list', $filter);
   }
 
 
@@ -129,7 +127,8 @@ class Movement extends PS_Controller
       'mv_product_code',
       'mv_from_date',
       'mv_to_date',
-      'mv_range'
+      'mv_range',
+      'mv_form'
     );
 
     return clear_filter($filter);

@@ -123,8 +123,8 @@ function saveQc(option){
       },
       success:function(rs){
         load_out();
-        var rs = $.trim(rs);
-        if( rs == 'success'){
+        
+        if( rs.trim() == 'success'){
 
           //--- เอาสีน้ำเงินออกเพื่อให้รู้ว่าบันทึกแล้ว
           $(".blue").removeClass('blue');
@@ -360,7 +360,7 @@ $("#barcode-box").keyup(function(e){
 function confirmSaveBeforeAddBox() {
   let current_box_id = $('#id_box').val();
   var count = 0;
-  $(".hidden-qc").each(function(index, element){
+  $(".hidden-qc").each(function(){
     if( $(this).val() > 0){
       count++;
     }

@@ -20,7 +20,7 @@
     </div>
     <div class="col-lg-4 col-md-4-harf col-sm-4-harf col-xs-6 padding-5">
       <label>คลัง</label>
-      <select class="width-100" name="warehouse_code" id="warehouse">
+      <select class="form-control input-sm filter" name="warehouse_code" id="warehouse">
         <option value="all">ทั้งหมด</option>
         <?php echo select_warehouse($warehouse_code); ?>
       </select>
@@ -53,6 +53,7 @@
     </div>
   </div>
   <input type="hidden" name="search" value="1" />
+  <input type="hidden" name="form" value="1" />
 </form>
 <form id="export-form" action="<?php echo $this->home; ?>/export_filter" method="post">
   <input type="hidden" name="reference" id="ex-ref"/>
@@ -68,23 +69,26 @@
 <?php echo $this->pagination->create_links(); ?>
 <div class="row">
   <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 padding-5 table-responsive">
-    <table class="table table-striped border-1" style="min-width:1150px;">
+    <table class="table table-striped table-hover table-medium border-1" style="min-width:1070px;">
       <thead>
-        <tr class="font-size-11">
-          <th class="fix-width-150">เลขที่เอกสาร</th>
-          <th class="fix-width-200">รหัสสินค้า</th>
+        <tr>
+          <th class="fix-width-50 text-center">#</th>
+          <th class="fix-width-120">เลขที่เอกสาร</th>
+          <th class="min-width-150">รหัสสินค้า</th>
           <th class="fix-width-100">Batch No.</th>
           <th class="fix-width-150">รหัสคลัง</th>
-          <th class="fix-width-200">รหัสโซน</th>
+          <th class="fix-width-150">รหัสโซน</th>
           <th class="fix-width-100">เข้า</th>
           <th class="fix-width-100">ออก</th>
-          <th class="min-width-150">วันที่</th>
+          <th class="fix-width-150">วันที่</th>
         </tr>
       </thead>
       <tbody>
     <?php if( ! empty($data)) : ?>
+      <?php $no = intval($this->uri->segment($this->segment)) + 1; ?>
       <?php foreach($data as $rs) : ?>
-        <tr class="font-size-11">
+        <tr>
+          <td class="text-center"><?php echo number($no); ?></td>
           <td><?php echo $rs->reference; ?></td>
           <td><?php echo $rs->product_code; ?></td>
           <td><?php echo $rs->batchNum; ?></td>
@@ -94,9 +98,10 @@
           <td><?php echo ac_format($rs->move_out, 2); ?></td>
           <td><?php echo thai_date($rs->date_upd, TRUE); ?></td>
         </tr>
+        <?php $no++; ?>
       <?php endforeach; ?>
     <?php else : ?>
-      <tr><td colspan="7" class="text-center"> -- ไม่พบข้อมูล --</td></tr>
+      <tr><td colspan="8" class="text-center"> -- ไม่พบข้อมูล --</td></tr>
     <?php endif; ?>
       </tbody>
     </table>

@@ -42,6 +42,11 @@ class Movement_model extends CI_Model
 
   public function get_list(array $ds = array(), $perpage = 20, $offset = 0)
   {
+    if (empty($ds['form']))
+    {
+      return NULL;
+    }
+    
     if( ! empty($ds['id']))
     {
       $this->db->where('id >=', $ds['id']);
@@ -93,6 +98,11 @@ class Movement_model extends CI_Model
 
   public function count_rows(array $ds = array())
   {
+    if (empty($ds['form']))
+    {
+      return NULL;
+    }
+
     if( ! empty($ds['id']))
     {
       $this->db->where('id >=', $ds['id']);

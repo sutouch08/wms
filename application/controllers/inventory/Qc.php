@@ -1187,7 +1187,7 @@ class Qc extends PS_Controller
               $arr = array(
                 'order_code' => $code,
                 'state' => 6,
-                'update_user' => get_cookie('uname')
+                'update_user' => $this->_user->uname
               );
 
               $this->order_state_model->add_state($arr);
@@ -2145,6 +2145,4 @@ class Qc extends PS_Controller
 
     return clear_filter($filter);
   }
-
-} //--- end Qc
-?>
+}
