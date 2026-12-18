@@ -240,6 +240,11 @@ function stopCamera() {
 }
 
 async function startRecord() {
+  let cnf = localStorage.getItem('packResolution');  
+  let resolution = cnf ? parseInt(cnf.split('x')[1]) : 720;
+  // video bitrate based on resolution
+  // full HD 1080p uses 5 Mbps, HD 720p uses 2.5 Mbps, lower resolutions use 1 Mbps
+  let bitrate = resolution == 1080 ? 5000000 : (resolution == 720 ? 3000000 : 1000000);
   blobChunks = [];
   blobChunks.length = 0;
 
@@ -254,9 +259,8 @@ async function startRecord() {
   
   // ตัวเลือกโครงสร้างเพื่อจำกัดขนาดไฟล์ให้เล็กที่สุด
   const recorderOptions = {
-    mimeType: videoMimeType,
-    // บิตเรตวิดีโอ 1,000,000 bits/sec (1Mbps) ภาพ HD ชัดกำลังดีและไฟล์เล็กมาก
-    videoBitsPerSecond: 1000000
+    mimeType: videoMimeType,    
+    videoBitsPerSecond: bitrate
   }
 
   if(audioRequired) {
