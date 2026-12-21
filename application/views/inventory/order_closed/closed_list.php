@@ -57,7 +57,7 @@
     <label>คลังสินค้า</label>
 		<select class="width-100 filter" id="warehouse" name="warehouse">
       <option value="all">ทั้งหมด</option>
-      <?php echo select_sell_warehouse($warehouse); ?>
+      <?php echo select_warehouse($warehouse); ?>
     </select>
   </div>
 
